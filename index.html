@@ -64,7 +64,6 @@
             background-color: #27ae60;
         }
 
-        /* Clean Flat Input Area without extra background box */
         .input-group {
             display: flex;
             flex-direction: column;
@@ -248,11 +247,63 @@
             font-size: 14px;
         }
 
+        /* Custom Delete Confirmation Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-box {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+        .modal-text {
+            font-size: 15px;
+            color: #222;
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .modal-btn.cancel {
+            background: #e9ecef;
+            color: #333;
+        }
+        .modal-btn.confirm {
+            background: #fa5252;
+            color: #ffffff;
+        }
+
         @media print {
             body {
                 padding: 0;
             }
-            .input-group, .filter-bar, .top-controls, .card-actions {
+            .input-group, .filter-bar, .top-controls, .card-actions, .modal-overlay {
                 display: none !important;
             }
             .note-card {
@@ -310,9 +361,21 @@
     <div id="notesList" class="notes-list"></div>
 </div>
 
+<!-- Delete Warning Modal -->
+<div id="deleteModal" class="modal-overlay" onclick="closeDeleteModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div id="modalText" class="modal-text">⚠️ আপনি কি নিশ্চিতভাবে এই নোটটি মুছে ফেলতে চান?</div>
+        <div class="modal-actions">
+            <button id="modalCancelBtn" class="modal-btn cancel" onclick="closeDeleteModal()">না</button>
+            <button id="modalConfirmBtn" class="modal-btn confirm" onclick="confirmDelete()">হ্যাঁ, মুছুন</button>
+        </div>
+    </div>
+</div>
+
 <script>
     let notes = JSON.parse(localStorage.getItem('simple_notes_v3')) || [];
     let editingId = null;
+    let pendingDeleteId = null;
     let selectedColor = 'yellow';
     let currentFilter = 'all';
     let currentLang = localStorage.getItem('simple_notes_lang') || 'bn';
@@ -332,7 +395,10 @@
             editedTag: '(এডিটেড)',
             editTitle: 'এডিট',
             printTitle: 'প্রিন্ট / PDF',
-            delTitle: 'মুছুন'
+            delTitle: 'মুছুন',
+            delConfirmMsg: '⚠️ আপনি কি নিশ্চিতভাবে এই নোটটি মুছে ফেলতে চান?',
+            delCancelBtn: 'না',
+            delYesBtn: 'হ্যাঁ, মুছুন'
         },
         en: {
             appTitle: '📝 Simple Note',
@@ -348,7 +414,10 @@
             editedTag: '(Edited)',
             editTitle: 'Edit',
             printTitle: 'Print / PDF',
-            delTitle: 'Delete'
+            delTitle: 'Delete',
+            delConfirmMsg: '⚠️ Are you sure you want to delete this note?',
+            delCancelBtn: 'Cancel',
+            delYesBtn: 'Delete'
         }
     };
 
@@ -362,6 +431,9 @@
         document.getElementById('saveBtn').textContent = editingId ? t.updateBtn : t.saveBtn;
         document.getElementById('searchInput').placeholder = t.searchPlaceholder;
         document.getElementById('filterAll').textContent = t.filterAll;
+        document.getElementById('modalText').textContent = t.delConfirmMsg;
+        document.getElementById('modalCancelBtn').textContent = t.delCancelBtn;
+        document.getElementById('modalConfirmBtn').textContent = t.delYesBtn;
         renderNotes();
     }
 
@@ -447,11 +519,24 @@
         selectColor('yellow', defaultColorEl);
     }
 
-    function deleteNote(id) {
-        if (editingId === id) cancelEdit();
-        notes = notes.filter(note => note.id !== id);
-        saveToStorage();
-        renderNotes();
+    function requestDeleteNote(id) {
+        pendingDeleteId = id;
+        document.getElementById('deleteModal').classList.add('show');
+    }
+
+    function closeDeleteModal() {
+        pendingDeleteId = null;
+        document.getElementById('deleteModal').classList.remove('show');
+    }
+
+    function confirmDelete() {
+        if (pendingDeleteId !== null) {
+            if (editingId === pendingDeleteId) cancelEdit();
+            notes = notes.filter(note => note.id !== pendingDeleteId);
+            saveToStorage();
+            renderNotes();
+        }
+        closeDeleteModal();
     }
 
     function printAllNotes() {
@@ -502,7 +587,7 @@
                     <div class="card-actions">
                         <button class="mini-icon-btn" onclick="editNote(${note.id})" title="${t.editTitle}">✏️</button>
                         <button class="mini-icon-btn" onclick="printSingleNote(${note.id})" title="${t.printTitle}">🖨️</button>
-                        <button class="mini-icon-btn" onclick="deleteNote(${note.id})" title="${t.delTitle}">🗑️</button>
+                        <button class="mini-icon-btn" onclick="requestDeleteNote(${note.id})" title="${t.delTitle}">🗑️</button>
                     </div>
                 </div>
             `;
