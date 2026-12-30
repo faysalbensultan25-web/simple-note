@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Note App</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #ffffff;
+            color: #333;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 10px;
+        }
+        h1 {
+            color: #2c3e50;
+            font-size: 20px;
+        }
+        .top-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .icon-btn {
+            background-color: #f1f3f5;
+            color: #333;
+            border: 1px solid #dee2e6;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .icon-btn:hover {
+            background-color: #e9ecef;
+        }
+        .icon-btn.print-all {
+            background-color: #2ecc71;
+            color: white;
+            border-color: #27ae60;
+        }
+        .icon-btn.print-all:hover {
+            background-color: #27ae60;
+        }
+
+        /* Clean Flat Input Area without extra background box */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        textarea#noteContent {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            background: #ffffff;
+            resize: vertical;
+            min-height: 120px;
+            line-height: 1.5;
+        }
+        textarea#noteContent:focus {
+            border-color: #4a90e2;
+        }
+        .input-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .color-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .color-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s;
+        }
+        .color-dot.yellow { background: #ffe066; border-color: #fcc419; }
+        .color-dot.blue { background: #74c0fc; border-color: #339af0; }
+        .color-dot.green { background: #8ce99a; border-color: #40c057; }
+        .color-dot.selected {
+            border-color: #212529;
+            transform: scale(1.15);
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 6px;
+        }
+        button#saveBtn {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 7px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button#saveBtn:hover {
+            background-color: #357abd;
+        }
+        button#cancelEditBtn {
+            display: none;
+            background-color: #868e96;
+            color: white;
+            border: none;
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .search-box {
+            flex: 1;
+            min-width: 180px;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            background: #ffffff;
+        }
+        .search-box input:focus {
+            border-color: #4a90e2;
+        }
+        .filter-btns {
+            display: flex;
+            gap: 4px;
+        }
+        .filter-btn {
+            padding: 6px 9px;
+            border: 1px solid #ced4da;
+            background: #ffffff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .filter-btn.active {
+            background: #2c3e50;
+            color: #ffffff;
+            border-color: #2c3e50;
+        }
+
+        .notes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .note-card {
+            padding: 12px 14px;
+            border-radius: 8px;
+            break-inside: avoid;
+        }
+        .note-card.yellow {
+            background: #fff9db;
+            border-left: 5px solid #fcc419;
+        }
+        .note-card.blue {
+            background: #e7f5ff;
+            border-left: 5px solid #339af0;
+        }
+        .note-card.green {
+            background: #ebfbee;
+            border-left: 5px solid #40c057;
+        }
+        .note-text {
+            font-size: 15px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            color: #222;
+        }
+        .note-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 11px;
+            color: #666;
+        }
+        .card-actions {
+            display: flex;
+            gap: 4px;
+        }
+        .mini-icon-btn {
+            border: none;
+            background: rgba(255,255,255,0.75);
+            color: #333;
+            padding: 3px 7px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.15s;
+        }
+        .mini-icon-btn:hover {
+            background: #ffffff;
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: #888;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+            }
+            .input-group, .filter-bar, .top-controls, .card-actions {
+                display: none !important;
+            }
+            .note-card {
+                border: 1px solid #ccc;
+                margin-bottom: 10px;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            body.printing-single .note-card:not(.print-target) {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-bar">
+        <h1 id="appTitle">📝 সিম্পল নোট</h1>
+        <div class="top-controls">
+            <button class="icon-btn" id="langBtn" onclick="toggleLanguage()" title="Switch Language">🌐 EN</button>
+            <button class="icon-btn print-all" id="printAllBtn" onclick="printAllNotes()" title="Print / PDF">🖨️ PDF</button>
+        </div>
+    </div>
+    
+    <div class="input-group">
+        <textarea id="noteContent" placeholder="এখানে আপনার নোট লিখুন..."></textarea>
+        
+        <div class="input-toolbar">
+            <div class="color-selector">
+                <span class="color-dot yellow selected" data-color="yellow" onclick="selectColor('yellow', this)" title="সাধারণ / General"></span>
+                <span class="color-dot blue" data-color="blue" onclick="selectColor('blue', this)" title="কাজ / Work"></span>
+                <span class="color-dot green" data-color="green" onclick="selectColor('green', this)" title="ব্যক্তিগত / Personal"></span>
+            </div>
+
+            <div class="action-btns">
+                <button id="cancelEditBtn" onclick="cancelEdit()" title="Cancel">✖</button>
+                <button id="saveBtn" onclick="saveNote()">💾 সেভ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="search-box">
+            <input type="text" id="searchInput" onkeyup="renderNotes()" placeholder="🔍 খুঁজুন...">
+        </div>
+        <div class="filter-btns">
+            <button class="filter-btn active" id="filterAll" onclick="setFilter('all', this)">সব</button>
+            <button class="filter-btn" onclick="setFilter('yellow', this)">🟡</button>
+            <button class="filter-btn" onclick="setFilter('blue', this)">🔵</button>
+            <button class="filter-btn" onclick="setFilter('green', this)">🟢</button>
+        </div>
+    </div>
+
+    <div id="notesList" class="notes-list"></div>
+</div>
+
+<script>
+    let notes = JSON.parse(localStorage.getItem('simple_notes_v3')) || [];
+    let editingId = null;
+    let selectedColor = 'yellow';
+    let currentFilter = 'all';
+    let currentLang = localStorage.getItem('simple_notes_lang') || 'bn';
+
+    const i18n = {
+        bn: {
+            appTitle: '📝 সিম্পল নোট',
+            langBtn: '🌐 EN',
+            printAll: '🖨️ PDF',
+            placeholder: 'এখানে আপনার নোট লিখুন...',
+            saveBtn: '💾 সেভ',
+            updateBtn: '✔ আপডেট',
+            searchPlaceholder: '🔍 খুঁজুন...',
+            filterAll: 'সব',
+            emptyMsg: 'কোনো নোট পাওয়া যায়নি।',
+            alertEmpty: 'দয়া করে কিছু লিখুন!',
+            editedTag: '(এডিটেড)',
+            editTitle: 'এডিট',
+            printTitle: 'প্রিন্ট / PDF',
+            delTitle: 'মুছুন'
+        },
+        en: {
+            appTitle: '📝 Simple Note',
+            langBtn: '🌐 বাং',
+            printAll: '🖨️ PDF',
+            placeholder: 'Write your note here...',
+            saveBtn: '💾 Save',
+            updateBtn: '✔ Update',
+            searchPlaceholder: '🔍 Search...',
+            filterAll: 'All',
+            emptyMsg: 'No notes found.',
+            alertEmpty: 'Please write something!',
+            editedTag: '(Edited)',
+            editTitle: 'Edit',
+            printTitle: 'Print / PDF',
+            delTitle: 'Delete'
+        }
+    };
+
+    function applyLanguage() {
+        const t = i18n[currentLang];
+        document.documentElement.lang = currentLang;
+        document.getElementById('appTitle').textContent = t.appTitle;
+        document.getElementById('langBtn').textContent = t.langBtn;
+        document.getElementById('printAllBtn').textContent = t.printAll;
+        document.getElementById('noteContent').placeholder = t.placeholder;
+        document.getElementById('saveBtn').textContent = editingId ? t.updateBtn : t.saveBtn;
+        document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+        document.getElementById('filterAll').textContent = t.filterAll;
+        renderNotes();
+    }
+
+    function toggleLanguage() {
+        currentLang = currentLang === 'bn' ? 'en' : 'bn';
+        localStorage.setItem('simple_notes_lang', currentLang);
+        applyLanguage();
+    }
+
+    function saveToStorage() {
+        localStorage.setItem('simple_notes_v3', JSON.stringify(notes));
+    }
+
+    function selectColor(color, element) {
+        selectedColor = color;
+        document.querySelectorAll('.color-dot').forEach(el => el.classList.remove('selected'));
+        element.classList.add('selected');
+    }
+
+    function setFilter(filter, btn) {
+        currentFilter = filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderNotes();
+    }
+
+    function saveNote() {
+        const contentInput = document.getElementById('noteContent');
+        const content = contentInput.value.trim();
+        const t = i18n[currentLang];
+
+        if (!content) {
+            alert(t.alertEmpty);
+            return;
+        }
+
+        const locale = currentLang === 'bn' ? 'bn-BD' : 'en-US';
+
+        if (editingId) {
+            const index = notes.findIndex(n => n.id === editingId);
+            if (index !== -1) {
+                notes[index].content = content;
+                notes[index].color = selectedColor;
+                notes[index].date = new Date().toLocaleString(locale) + ' ' + t.editedTag;
+            }
+            cancelEdit();
+        } else {
+            const newNote = {
+                id: Date.now(),
+                content: content,
+                color: selectedColor,
+                date: new Date().toLocaleString(locale)
+            };
+            notes.unshift(newNote);
+            contentInput.value = '';
+        }
+
+        saveToStorage();
+        renderNotes();
+    }
+
+    function editNote(id) {
+        const note = notes.find(n => n.id === id);
+        if (!note) return;
+
+        editingId = id;
+        document.getElementById('noteContent').value = note.content;
+        
+        const colorEl = document.querySelector(`.color-dot.${note.color || 'yellow'}`);
+        if (colorEl) selectColor(note.color || 'yellow', colorEl);
+
+        document.getElementById('saveBtn').textContent = i18n[currentLang].updateBtn;
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+        document.getElementById('noteContent').focus();
+    }
+
+    function cancelEdit() {
+        editingId = null;
+        document.getElementById('noteContent').value = '';
+        document.getElementById('saveBtn').textContent = i18n[currentLang].saveBtn;
+        document.getElementById('cancelEditBtn').style.display = 'none';
+        const defaultColorEl = document.querySelector('.color-dot.yellow');
+        selectColor('yellow', defaultColorEl);
+    }
+
+    function deleteNote(id) {
+        if (editingId === id) cancelEdit();
+        notes = notes.filter(note => note.id !== id);
+        saveToStorage();
+        renderNotes();
+    }
+
+    function printAllNotes() {
+        document.body.classList.remove('printing-single');
+        document.querySelectorAll('.note-card').forEach(c => c.classList.remove('print-target'));
+        window.print();
+    }
+
+    function printSingleNote(id) {
+        document.querySelectorAll('.note-card').forEach(c => c.classList.remove('print-target'));
+        const target = document.getElementById('note-' + id);
+        if (target) {
+            target.classList.add('print-target');
+            document.body.classList.add('printing-single');
+            window.print();
+            document.body.classList.remove('printing-single');
+            target.classList.remove('print-target');
+        }
+    }
+
+    function renderNotes() {
+        const notesList = document.getElementById('notesList');
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const t = i18n[currentLang];
+        notesList.innerHTML = '';
+
+        const filteredNotes = notes.filter(note => {
+            const matchesQuery = note.content.toLowerCase().includes(query);
+            const noteColor = note.color || 'yellow';
+            const matchesColor = currentFilter === 'all' || noteColor === currentFilter;
+            return matchesQuery && matchesColor;
+        });
+
+        if (filteredNotes.length === 0) {
+            notesList.innerHTML = `<div class="empty-msg">${t.emptyMsg}</div>`;
+            return;
+        }
+
+        filteredNotes.forEach(note => {
+            const color = note.color || 'yellow';
+            const card = document.createElement('div');
+            card.className = `note-card ${color}`;
+            card.id = `note-${note.id}`;
+            card.innerHTML = `
+                <div class="note-text">${escapeHTML(note.content)}</div>
+                <div class="note-footer">
+                    <span>${note.date}</span>
+                    <div class="card-actions">
+                        <button class="mini-icon-btn" onclick="editNote(${note.id})" title="${t.editTitle}">✏️</button>
+                        <button class="mini-icon-btn" onclick="printSingleNote(${note.id})" title="${t.printTitle}">🖨️</button>
+                        <button class="mini-icon-btn" onclick="deleteNote(${note.id})" title="${t.delTitle}">🗑️</button>
+                    </div>
+                </div>
+            `;
+            notesList.appendChild(card);
+        });
+    }
+
+    function escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    applyLanguage();
+</script>
+
+</body>
+</html>
